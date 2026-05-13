@@ -1,0 +1,322 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Tailwind v4 design tokens — companion spec §4.2
+   Dark-first. Light mode inverts surfaces, keeps accent.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Type */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "Geist Mono",
+    "JetBrains Mono", "SF Mono", monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Easing — refined out-expo for premium feel */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Content widths */
+  --max-w-content: 72rem;
+  --max-w-wide: 80rem;
+
+  /* Surfaces (dark — the default) */
+  --color-bg: oklch(0.14 0.005 250);
+  --color-bg-elevated: oklch(0.18 0.006 250);
+  --color-bg-subtle: oklch(0.22 0.006 250);
+  --color-border: oklch(0.30 0.008 250 / 50%);
+
+  /* Text */
+  --color-fg: oklch(0.96 0.005 250);
+  --color-fg-muted: oklch(0.70 0.010 250);
+  --color-fg-subtle: oklch(0.52 0.010 250);
+
+  /* Accent — electric sky blue (Tailwind sky-400 territory, in-gamut).
+     Cool, distinct, reads as "engineered" without leaning into
+     Anthropic amber or OpenAI green. */
+  --color-accent: oklch(0.78 0.13 226);
+  --color-accent-fg: oklch(0.14 0.005 250);
+  --color-accent-muted: oklch(0.78 0.13 226 / 18%);
+
+  /* Semantic */
+  --color-success: oklch(0.75 0.15 155);
+  --color-warning: oklch(0.80 0.15 80);
+  --color-danger: oklch(0.65 0.20 25);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Theme classes — `dark` is the default applied on <html>; `light` flips it.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root,
+:root.dark {
+  --bg: oklch(0.14 0.005 250);
+  --bg-elevated: oklch(0.18 0.006 250);
+  --bg-subtle: oklch(0.22 0.006 250);
+  --border: oklch(0.30 0.008 250 / 50%);
+  --fg: oklch(0.96 0.005 250);
+  --fg-muted: oklch(0.70 0.010 250);
+  --fg-subtle: oklch(0.52 0.010 250);
+  --accent: oklch(0.78 0.13 226);
+  --accent-fg: oklch(0.14 0.005 250);
+  --accent-muted: oklch(0.78 0.13 226 / 18%);
+  --success: oklch(0.75 0.15 155);
+  --warning: oklch(0.80 0.15 80);
+  --danger: oklch(0.65 0.20 25);
+  color-scheme: dark;
+}
+
+:root.light {
+  --bg: oklch(0.99 0.003 250);
+  --bg-elevated: oklch(0.97 0.003 250);
+  --bg-subtle: oklch(0.94 0.003 250);
+  --border: oklch(0.85 0.005 250 / 75%);
+  --fg: oklch(0.18 0.008 250);
+  --fg-muted: oklch(0.42 0.010 250);
+  --fg-subtle: oklch(0.58 0.010 250);
+  --accent: oklch(0.62 0.16 235);
+  --accent-fg: oklch(0.99 0.003 250);
+  --accent-muted: oklch(0.62 0.16 235 / 12%);
+  color-scheme: light;
+}
+
+/* shadcn primitives still want these — alias them to our tokens so
+   the imported `button.tsx`, `card.tsx`, etc. resolve correctly. */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--bg-elevated);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--bg-elevated);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--fg);
+  --color-primary-foreground: var(--bg);
+  --color-secondary: var(--bg-subtle);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-fg);
+  --color-destructive: var(--danger);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Base layer
+   ────────────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-feature-settings: "ss01", "cv11";
+    min-height: 100svh;
+    overflow-x: hidden;
+  }
+
+  /* Focus rings — visible everywhere */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* Tabular figures for stats */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Subtle selection */
+  ::selection {
+    background-color: var(--accent-muted);
+    color: var(--fg);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Utilities
+   ────────────────────────────────────────────────────────────────────────── */
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: var(--max-w-content);
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+@utility container-wide {
+  width: 100%;
+  margin-inline: auto;
+  max-width: var(--max-w-wide);
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+@utility section-y {
+  padding-block: clamp(6rem, 12vw, 10rem);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Animations
+   ────────────────────────────────────────────────────────────────────────── */
+
+@keyframes reveal-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-word {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes node-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2.4s ease-in-out infinite;
+}
+
+.animate-marquee {
+  animation: marquee 60s linear infinite;
+}
+
+.animate-caret-blink {
+  animation: caret-blink 1s steps(2, end) infinite;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Hero dotted-grid texture (CSS placeholder for the R3F shader in Phase 4)
+   ────────────────────────────────────────────────────────────────────────── */
+
+.hero-grid-bg {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in oklch, var(--fg) 12%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 32px 32px;
+  background-position: 0 0;
+  mask-image: radial-gradient(
+    ellipse 80% 60% at 50% 40%,
+    black 30%,
+    transparent 75%
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Reduced motion — disable transitions & animations
+   ────────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Lenis dataset hook — applied by LenisProvider when active */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis-smooth {
+  scroll-behavior: auto;
+}
+
+html.lenis-stopped {
+  overflow: clip;
+}
