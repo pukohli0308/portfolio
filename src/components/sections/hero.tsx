@@ -29,7 +29,7 @@ export function Hero(): React.ReactElement {
       <HeroShaderMount />
       <div
         aria-hidden
-        className="pointer-events-none absolute right-[2%] top-[22%] bottom-[8%] -z-10 hidden w-[46%] max-w-[640px] opacity-[0.62] [animation:reveal-up_1200ms_var(--ease-out-expo)_700ms_both] lg:block dark:opacity-[0.95]"
+        className="pointer-events-none absolute right-[2%] top-[15%] bottom-[6%] -z-10 w-[78%] max-w-[640px] opacity-[0.22] [animation:reveal-up_1200ms_var(--ease-out-expo)_700ms_both] sm:top-[20%] sm:w-[60%] sm:opacity-[0.38] lg:top-[22%] lg:bottom-[8%] lg:w-[46%] lg:opacity-[0.62] dark:opacity-[0.38] sm:dark:opacity-[0.6] lg:dark:opacity-[0.95]"
       >
         <HeroNeuralGraph />
       </div>
