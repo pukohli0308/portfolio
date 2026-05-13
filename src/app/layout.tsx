@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LenisProvider } from "@/components/motion/lenis-provider";
+import { VizUnlockProvider } from "@/components/lead-capture/viz-unlock-provider";
 import { personal } from "@/lib/content";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -112,9 +113,11 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <ThemeProvider>
-          <LenisProvider>{children}</LenisProvider>
-        </ThemeProvider>
+        <VizUnlockProvider>
+          <ThemeProvider>
+            <LenisProvider>{children}</LenisProvider>
+          </ThemeProvider>
+        </VizUnlockProvider>
         <SpeedInsights />
       </body>
     </html>

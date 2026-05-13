@@ -76,6 +76,15 @@ Open <http://localhost:3000>. The chat agent runs in deterministic **mock mode**
 | `NEXT_PUBLIC_SITE_URL`    | yes             | Used by metadata / sitemap / OG image. Set to the deployed URL in Vercel.                    |
 | `NEXT_PUBLIC_CHAT_BACKEND`| no              | Mirror of `CHAT_BACKEND` for the client (used by the chat panel UI; not the source of truth). |
 
+### Lead capture (architecture viz unlock)
+
+The architecture diagrams render as light-blurred thumbnails; clicking opens a modal that gates the full-size view behind a short name / email / mobile form. After a successful submit the `viz-unlocked` cookie (30 days) is set and subsequent clicks open straight into the expanded viz. Captured leads are emailed via **Resend** (free tier).
+
+| Var                       | Required        | Description                                                                                  |
+| ------------------------- | --------------- | -------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`          | for emailing    | Resend API key. Sign up at <https://resend.com>, create a key, and paste it here. Without it `/api/lead-capture` returns 503 and the form shows a friendly inline error pointing to a direct email. |
+| `LEAD_CAPTURE_TO_EMAIL`   | no              | Override the destination address. Defaults to `pulkit.vijaydeep.kohli@outlook.com` inside the route. |
+
 ## Performance budget
 
 Targets enforced after every phase:

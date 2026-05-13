@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Section } from "@/components/section";
 import { VizSkeleton } from "@/components/projects/viz/viz-skeleton";
+import { VizExpandTrigger } from "@/components/lead-capture/viz-expand-trigger";
 
 const ArchitectureCanvas = dynamic(
   () => import("@/components/architecture/architecture-canvas"),
@@ -40,8 +41,14 @@ export function ArchitectureViz(): React.ReactElement {
       description="A reference architecture I've shipped variants of: orchestrator agent in the middle, MCP-backed tool registry on the side, observability wired in. Drag a node. Hit Replay flow to watch a request travel."
       wide
     >
-      <div ref={ref} className="min-h-[520px]">
-        {active ? <ArchitectureCanvas /> : <VizSkeleton />}
+      <div ref={ref} className="relative h-[520px] min-h-[520px]">
+        {active ? (
+          <VizExpandTrigger vizLabel="AI Engineer Agent Architecture">
+            <ArchitectureCanvas />
+          </VizExpandTrigger>
+        ) : (
+          <VizSkeleton />
+        )}
       </div>
     </Section>
   );

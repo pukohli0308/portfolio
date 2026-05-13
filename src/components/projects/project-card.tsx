@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import type { Project } from "@/lib/content";
 import { projects } from "@/lib/content";
 import { VizDispatcher } from "./viz/viz-dispatcher";
+import { VizExpandTrigger } from "@/components/lead-capture/viz-expand-trigger";
 import { cn } from "@/lib/utils";
 
 interface ProjectCardProps {
@@ -101,7 +102,9 @@ export function ProjectCard({ project }: ProjectCardProps): React.ReactElement {
       </div>
 
       <div className="relative min-h-[280px] w-full lg:min-h-[360px]">
-        <VizDispatcher vizType={project.vizType} />
+        <VizExpandTrigger vizLabel={project.title}>
+          <VizDispatcher vizType={project.vizType} />
+        </VizExpandTrigger>
       </div>
     </article>
   );
