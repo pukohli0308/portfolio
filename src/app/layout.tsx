@@ -6,6 +6,7 @@ import { LenisProvider } from "@/components/motion/lenis-provider";
 import { VizUnlockProvider } from "@/components/lead-capture/viz-unlock-provider";
 import { personal } from "@/lib/content";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -119,6 +120,7 @@ export default function RootLayout({
           </ThemeProvider>
         </VizUnlockProvider>
         <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );
