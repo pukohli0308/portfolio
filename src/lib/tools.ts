@@ -125,14 +125,14 @@ export const toolHandlers = {
 export const tools = {
   listProjects: tool({
     description:
-      'Lists all of Pulkit\'s projects with their IDs, titles, clients (anonymized), date ranges, one-line descriptions, and tags. Call this first when you need to know what projects exist before drilling into specifics.',
+      'Use to fetch the list of Pulkit\'s projects (id, title, client, date range, one-liner, tags). Call first when the user asks anything about his work in general.',
     inputSchema: z.object({}),
     execute: async () => toolHandlers.listProjects(),
   }),
 
   getProjectDetails: tool({
     description:
-      'Returns full details for a specific project: client, dates, role, description, key bullets, and tags. Use after `listProjects` to dig into a specific engagement.',
+      'Use to fetch the full details of one specific project (role, description, bullets, tags) by its id. Call after the project list when drilling into one engagement.',
     inputSchema: z.object({
       projectId: projectIdSchema,
     }),
@@ -141,21 +141,21 @@ export const tools = {
 
   getSkills: tool({
     description:
-      'Returns Pulkit\'s skills, grouped by category (Generative & Agentic AI, Cloud / DevOps / Engineering, Data Science & ML). Use when someone asks about technologies, stack, or capabilities.',
+      'Use to fetch Pulkit\'s skill stack, grouped by category. Call when the user asks about technologies, stack, frameworks, or capabilities.',
     inputSchema: z.object({}),
     execute: async () => toolHandlers.getSkills(),
   }),
 
   getAvailability: tool({
     description:
-      'Returns Pulkit\'s current availability — role type interest, notice period, work mode preferences, timezone, and best contact channel. Use when someone asks about hiring, availability, or logistics.',
+      'Use to fetch Pulkit\'s current availability: role interest, notice period, work mode, timezone, contact channel. Call when the user asks about hiring, availability, or logistics.',
     inputSchema: z.object({}),
     execute: async () => toolHandlers.getAvailability(),
   }),
 
   getResume: tool({
     description:
-      'Returns a structured digest of Pulkit\'s resume — current role, summary, experience, projects (just titles), education, certifications, skills. Use for high-level "tell me about Pulkit" questions.',
+      'Use to fetch a structured resume digest: current role, summary, experience count, project titles, education, certifications. Call for high-level "tell me about Pulkit" questions.',
     inputSchema: z.object({}),
     execute: async () => toolHandlers.getResume(),
   }),

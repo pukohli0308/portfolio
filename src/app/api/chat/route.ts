@@ -4,31 +4,36 @@
  * Streaming chat endpoint for the portfolio agent.
  *
  * Two backends, selected via the `CHAT_BACKEND` env var:
- *   - `mock`  (default) — deterministic, AI-SDK v6-compatible UI message
+ *   - `mock`  (default) : deterministic, AI-SDK v6-compatible UI message
  *               stream, no external API call. Used in dev + before AWS
  *               credentials are configured in production.
- *   - `live`  — proxy to the configured upstream provider (currently
+ *   - `live`  : proxy to the configured upstream provider (currently
  *               Amazon Bedrock running NVIDIA Nemotron 3 Nano) via the
  *               Vercel AI SDK with the tool definitions in `lib/tools.ts`.
  *
- * Both modes return the SAME `Response` shape — the chat panel using
+ * Both modes return the SAME `Response` shape; the chat panel using
  * `useChat` from `@ai-sdk/react` works identically in either mode.
  *
  * Runtime: Edge.
  *   The `@ai-sdk/amazon-bedrock` provider does its own SigV4 signing via
  *   the Web Crypto API (no `aws-sdk` dependency since vercel/ai#4582), so
- *   it is edge-compatible. If AWS ever changes that, switch to `nodejs`.
+ *   it is edge-compatible.
  *
  * Tool calling on Nemotron 3 Nano:
  *   NVIDIA Nemotron 3 Nano is an open-weights 30B-MoE model that AWS
- *   and NVIDIA ship explicitly for agentic / tool-calling workloads
- *   (per the AWS announcement: "leading accuracy on coding, scientific
- *   reasoning, math, tool calling, instruction following, and chat").
- *   It supports the Bedrock Converse API including streaming + tool
- *   use, unlike Meta Llama 3.3 (no tools in stream) and OpenAI gpt-oss
- *   (truncated tool-input JSON in stream). The multi-step loop below
- *   (capped via `stopWhen` at 5 steps) lets it chain
- *   `listProjects → getProjectDetails → respond` within a single turn.
+ *   and NVIDIA ship for agentic / tool-calling workloads. It supports the
+ *   Bedrock Converse API including streaming + tool use. Multi-step loop
+ *   capped via `stopWhen` at 5 steps so it can chain
+ *   listProjects : getProjectDetails : final answer in a single turn.
+ *
+ * Error handling:
+ *   - Hard errors raised before the stream starts are caught synchronously
+ *     and returned as JSON 500.
+ *   - Errors raised during streaming (Bedrock throttle, dropped connection,
+ *     malformed tool-call deltas) are funneled through
+ *     `toUIMessageStreamResponse({ onError })` so the user sees a
+ *     specific, actionable message in the assistant bubble instead of the
+ *     generic SDK fallback ("An error occurred.").
  */
 
 import { bedrock } from "@ai-sdk/amazon-bedrock";
@@ -51,18 +56,66 @@ export const runtime = "edge";
 export const maxDuration = 30;
 
 // Default Bedrock model ID. Nemotron 3 Nano is fully managed serverless
-// on Bedrock — no inference-profile prefix required. Override via
+// on Bedrock; no inference-profile prefix required. Override via
 // `BEDROCK_MODEL_ID` (e.g. `us.amazon.nova-pro-v1:0` as a fallback if
 // Nemotron isn't yet enabled in your account).
 const MODEL_ID: string =
   process.env.BEDROCK_MODEL_ID ?? "nvidia.nemotron-nano-3-30b";
 
+const SUPPORT_EMAIL: string = "pulkit.vijaydeep.kohli@outlook.com";
+
 function backendMode(): "mock" | "live" {
   return process.env.CHAT_BACKEND === "live" ? "live" : "mock";
 }
 
+interface ErrorLike {
+  name?: unknown;
+  message?: unknown;
+  statusCode?: unknown;
+}
+
+function asErrorLike(err: unknown): ErrorLike {
+  if (typeof err !== "object" || err === null) return {};
+  return err as ErrorLike;
+}
+
+function isThrottle(err: unknown): boolean {
+  const e: ErrorLike = asErrorLike(err);
+  if (typeof e.statusCode === "number" && (e.statusCode === 429 || e.statusCode === 503)) {
+    return true;
+  }
+  if (typeof e.name === "string" && /throttl|TooManyRequests|ServiceUnavailable/i.test(e.name)) {
+    return true;
+  }
+  if (typeof e.message === "string" && /throttl|too many requests|rate limit|service unavailable/i.test(e.message)) {
+    return true;
+  }
+  return false;
+}
+
+function isAuthError(err: unknown): boolean {
+  const e: ErrorLike = asErrorLike(err);
+  if (typeof e.statusCode === "number" && (e.statusCode === 401 || e.statusCode === 403)) {
+    return true;
+  }
+  if (typeof e.name === "string" && /AccessDenied|UnrecognizedClient|Unauthoriz|Forbidden/i.test(e.name)) {
+    return true;
+  }
+  return false;
+}
+
+function userFacingErrorMessage(err: unknown): string {
+  if (isThrottle(err)) {
+    return "The model is busy right now. Try again in a few seconds.";
+  }
+  if (isAuthError(err)) {
+    return `Agent is misconfigured on the server. You can email Pulkit at ${SUPPORT_EMAIL}.`;
+  }
+  return `Something went wrong on our end. Try again, or email Pulkit at ${SUPPORT_EMAIL}.`;
+}
+
 export async function POST(req: Request): Promise<Response> {
-  // ── Rate limit by IP (best-effort; edge sees the real client IP via this header)
+  // Rate limit by IP (best-effort; edge sees the real client IP via this header).
   const identifier: string =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     req.headers.get("x-real-ip") ??
@@ -76,7 +129,7 @@ export async function POST(req: Request): Promise<Response> {
     );
     return new Response(
       JSON.stringify({
-        error: "Slow down. Too many messages in a short window.",
+        error: `You're sending messages too fast. Wait ${retryAfterSec}s and try again.`,
         retryAfterSec,
       }),
       {
@@ -89,7 +142,6 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  // ── Parse request body
   let body: { messages?: unknown };
   try {
     body = (await req.json()) as { messages?: unknown };
@@ -108,13 +160,12 @@ export async function POST(req: Request): Promise<Response> {
     });
   }
 
-  // ── Mock backend: deterministic UI-message stream
   if (backendMode() === "mock") {
     const lastUserText: string = extractLastUserText(messages);
     return buildMockResponse(lastUserText);
   }
 
-  // ── Live backend (Bedrock + NVIDIA Nemotron 3 Nano)
+  // Live backend (Bedrock + NVIDIA Nemotron 3 Nano).
   try {
     const uiMessages = messages as UIMessage[];
     const result = streamText({
@@ -122,27 +173,43 @@ export async function POST(req: Request): Promise<Response> {
       system: SYSTEM_PROMPT,
       messages: await convertToModelMessages(uiMessages),
       tools,
-      // Allow up to 5 tool-calling steps in one turn (e.g. listProjects →
-      // getProjectDetails → final response).
+      // Allow up to 5 tool-calling steps in one turn (e.g. listProjects :
+      // getProjectDetails : final response). Without this the SDK defaults
+      // to stopping after a single step and the model never sees its own
+      // tool results.
       stopWhen: stepCountIs(5),
       temperature: 0.4,
+      onError: ({ error }: { error: unknown }) => {
+        const e: ErrorLike = asErrorLike(error);
+        console.error(
+          "[api/chat] streamText runtime error: name=%s status=%s message=%s",
+          typeof e.name === "string" ? e.name : "unknown",
+          typeof e.statusCode === "number" ? String(e.statusCode) : "n/a",
+          typeof e.message === "string" ? e.message : "n/a",
+        );
+      },
     });
 
-    return result.toUIMessageStreamResponse();
-  } catch (err) {
-    // Don't leak internals to the user; log for ops.
-    console.error("[api/chat] streaming error:", err);
+    return result.toUIMessageStreamResponse({
+      onError: (error: unknown): string => userFacingErrorMessage(error),
+    });
+  } catch (err: unknown) {
+    const e: ErrorLike = asErrorLike(err);
+    console.error(
+      "[api/chat] hard error: name=%s status=%s message=%s",
+      typeof e.name === "string" ? e.name : "unknown",
+      typeof e.statusCode === "number" ? String(e.statusCode) : "n/a",
+      typeof e.message === "string" ? e.message : "n/a",
+    );
     return new Response(
-      JSON.stringify({
-        error: "Something went wrong generating a response.",
-      }),
+      JSON.stringify({ error: userFacingErrorMessage(err) }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }
 }
 
 export async function GET(): Promise<Response> {
-  // Lightweight introspection — the chat UI hits this once on mount to
+  // Lightweight introspection; the chat UI hits this once on mount to
   // figure out whether to render the "demo mode" badge.
   return new Response(
     JSON.stringify({ mode: backendMode() }),

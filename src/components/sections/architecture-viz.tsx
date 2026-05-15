@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Section } from "@/components/section";
 import { VizSkeleton } from "@/components/projects/viz/viz-skeleton";
-import { VizExpandTrigger } from "@/components/lead-capture/viz-expand-trigger";
 
 const ArchitectureCanvas = dynamic(
   () => import("@/components/architecture/architecture-canvas"),
@@ -42,13 +41,7 @@ export function ArchitectureViz(): React.ReactElement {
       wide
     >
       <div ref={ref} className="relative h-[520px] min-h-[520px]">
-        {active ? (
-          <VizExpandTrigger vizLabel="AI Engineer Agent Architecture">
-            <ArchitectureCanvas />
-          </VizExpandTrigger>
-        ) : (
-          <VizSkeleton />
-        )}
+        {active ? <ArchitectureCanvas /> : <VizSkeleton />}
       </div>
     </Section>
   );
